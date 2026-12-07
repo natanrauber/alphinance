@@ -20,7 +20,10 @@ class _MyHomePageState extends State<MyHomePage> {
   List<String> headers = <String>[];
   List<Map<String, dynamic>> itemList = <Map<String, dynamic>>[];
   List<Map<String, dynamic>> filteredList = <Map<String, dynamic>>[];
-  List<bool> _includedFlags = <bool>[];
+  // Row inclusion flags, keyed by row identity so lookups are O(1) instead
+  // of an O(n) `itemList.indexOf(row)` scan per row.
+  final Map<Map<String, dynamic>, bool> _includedFlags =
+      Map<Map<String, dynamic>, bool>.identity();
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -217,16 +220,10 @@ class _MyHomePageState extends State<MyHomePage> {
     return (MediaQuery.of(context).size.width - 40 - _checkboxColumnWidth) / headers.length;
   }
 
-  bool _isIncluded(Map<String, dynamic> row) {
-    int index = itemList.indexOf(row);
-    if (index < 0 || index >= _includedFlags.length) return true;
-    return _includedFlags[index];
-  }
+  bool _isIncluded(Map<String, dynamic> row) => _includedFlags[row] ?? true;
 
   void _setIncluded(Map<String, dynamic> row, bool value) {
-    int index = itemList.indexOf(row);
-    if (index < 0 || index >= _includedFlags.length) return;
-    _includedFlags[index] = value;
+    _includedFlags[row] = value;
     setState(() {});
   }
 
@@ -341,7 +338,7 @@ class _MyHomePageState extends State<MyHomePage> {
           onTap: () {
             sortByColumn = null;
             groupByColumn = null;
-            _includedFlags = <bool>[];
+            _includedFlags.clear();
             _parseCsvToJson();
           },
           child: Container(
@@ -361,7 +358,11 @@ class _MyHomePageState extends State<MyHomePage> {
       );
 
   void _parseCsvToJson() {
-    List<bool> previousIncluded = List<bool>.from(_includedFlags);
+    // Preserve flags by row position: rows are rebuilt below as new map
+    // instances, so re-key the identity map to the new instances.
+    List<bool> previousIncluded = <bool>[
+      for (Map<String, dynamic> row in itemList) _isIncluded(row),
+    ];
     itemList.clear();
     List<List<String>>? rows = input
         ?.split(RegExp(r'\r?\n'))
@@ -378,9 +379,13 @@ class _MyHomePageState extends State<MyHomePage> {
               for (int i = 0; i < headers.length; i++) headers[i]: row[i],
             })
         .toList();
-    _includedFlags = <bool>[
-      for (int i = 0; i < itemList.length; i++) i < previousIncluded.length ? previousIncluded[i] : true,
-    ];
+    _includedFlags
+      ..clear()
+      ..addEntries(<MapEntry<Map<String, dynamic>, bool>>[
+        for (int i = 0; i < itemList.length; i++)
+          MapEntry<Map<String, dynamic>, bool>(itemList[i],
+              i < previousIncluded.length ? previousIncluded[i] : true),
+      ]);
 
     _filterList();
   }
