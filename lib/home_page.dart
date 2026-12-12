@@ -375,7 +375,9 @@ class _MyHomePageState extends State<MyHomePage> {
     itemList = rows
         .skip(1)
         .map((List<String> row) => <String, dynamic>{
-              for (int i = 0; i < headers.length; i++) headers[i]: row[i],
+              // Pad short rows with '' instead of throwing RangeError;
+              // cells beyond the header count are dropped.
+              for (int i = 0; i < headers.length; i++) headers[i]: i < row.length ? row[i] : '',
             })
         .toList();
     _includedFlags = <bool>[
