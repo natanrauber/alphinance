@@ -21,6 +21,11 @@ class _MyHomePageState extends State<MyHomePage> {
   List<Map<String, dynamic>> itemList = <Map<String, dynamic>>[];
   List<Map<String, dynamic>> filteredList = <Map<String, dynamic>>[];
   List<bool> _includedFlags = <bool>[];
+  // Grouped rows in filteredList are copies (so aggregating them never
+  // mutates itemList); this maps each copy back to its first source row so
+  // inclusion lookups and the row checkbox keep working for grouped rows.
+  final Map<Map<String, dynamic>, Map<String, dynamic>> _groupedRowSources =
+      Map<Map<String, dynamic>, Map<String, dynamic>>.identity();
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -62,6 +67,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _filterList() {
     filteredList.clear();
+    _groupedRowSources.clear();
     List<String> filters = rawFilter?.split(',').map((String e) => e.trim().toLowerCase()).toList() ?? <String>[''];
     for (Map<String, dynamic> e in itemList) {
       bool add = false;
@@ -96,7 +102,11 @@ class _MyHomePageState extends State<MyHomePage> {
             }
           }
         } else {
-          filteredList.add(e);
+          // Aggregate into a copy so itemList rows are never mutated and
+          // re-running _filterList() recomputes from the original values.
+          Map<String, dynamic> grouped = Map<String, dynamic>.from(e);
+          _groupedRowSources[grouped] = e;
+          filteredList.add(grouped);
         }
       }
     }
@@ -218,13 +228,13 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   bool _isIncluded(Map<String, dynamic> row) {
-    int index = itemList.indexOf(row);
+    int index = itemList.indexOf(_groupedRowSources[row] ?? row);
     if (index < 0 || index >= _includedFlags.length) return true;
     return _includedFlags[index];
   }
 
   void _setIncluded(Map<String, dynamic> row, bool value) {
-    int index = itemList.indexOf(row);
+    int index = itemList.indexOf(_groupedRowSources[row] ?? row);
     if (index < 0 || index >= _includedFlags.length) return;
     _includedFlags[index] = value;
     setState(() {});
