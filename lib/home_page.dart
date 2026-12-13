@@ -100,17 +100,22 @@ class _MyHomePageState extends State<MyHomePage> {
         }
       }
     }
+    if (sortByColumn != null && headers.contains(sortByColumn) == false) {
+      sortByColumn = null;
+    }
     if (sortByColumn != null) {
       filteredList.sort(
         (Map<String, dynamic> a, Map<String, dynamic> b) {
-          if (num.tryParse(a[sortByColumn]) != null && num.tryParse(b[sortByColumn]) != null) {
-            return num.parse(b[sortByColumn]).compareTo(num.parse(a[sortByColumn]));
+          String aValue = a[sortByColumn]?.toString() ?? '';
+          String bValue = b[sortByColumn]?.toString() ?? '';
+          if (num.tryParse(aValue) != null && num.tryParse(bValue) != null) {
+            return num.parse(bValue).compareTo(num.parse(aValue));
           }
           if (sortByColumn == groupByColumn) {
-            if (b['count'] == null && a['count'] == null) return a[sortByColumn].compareTo(b[sortByColumn]);
+            if (b['count'] == null && a['count'] == null) return aValue.compareTo(bValue);
             return (b['count'] ?? 0).compareTo(a['count'] ?? 0);
           }
-          return a[sortByColumn].compareTo(b[sortByColumn]);
+          return aValue.compareTo(bValue);
         },
       );
     }
