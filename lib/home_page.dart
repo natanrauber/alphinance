@@ -62,7 +62,12 @@ class _MyHomePageState extends State<MyHomePage> {
 
   void _filterList() {
     filteredList.clear();
-    List<String> filters = rawFilter?.split(',').map((String e) => e.trim().toLowerCase()).toList() ?? <String>[''];
+    List<String> filters = rawFilter
+            ?.split(',')
+            .map((String e) => e.trim().toLowerCase())
+            .where((String e) => e.isNotEmpty && e != '!')
+            .toList() ??
+        <String>[];
     for (Map<String, dynamic> e in itemList) {
       bool add = false;
       bool exclude = false;
